@@ -59,7 +59,7 @@ jobs:
         run: ./gradlew --no-daemon :app:assembleDebug
 
       - name: "📤 Upload Debug APK"
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: jarvis-debug-apk
           path: app/build/outputs/apk/debug/*.apk
@@ -107,7 +107,7 @@ jobs:
         run: ./gradlew --no-daemon :app:lintDebug
 
       - name: "📤 Upload Lint Report"
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         if: always() && hashFiles('app/build/reports/lint-results-debug.*') != ''
         with:
           name: lint-report
@@ -148,7 +148,7 @@ jobs:
         run: ./gradlew --no-daemon :app:testDebugUnitTest
 
       - name: "📤 Upload Test Results"
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         if: always() && (hashFiles('app/build/reports/tests/testDebugUnitTest/**') != '' || hashFiles('app/build/test-results/testDebugUnitTest/**') != '')
         with:
           name: test-results
