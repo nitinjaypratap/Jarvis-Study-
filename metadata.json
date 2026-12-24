@@ -1,0 +1,6 @@
+{
+  "name": "JARVIS: Project Topper 2.0",
+  "description": "An offline-first AI Study Universe for Indian students (Class 6–12) combining real academic mastery with honest, evidence-based RPG progression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
