@@ -1,0 +1,95 @@
+---
+name: "🚀 Feature Request"
+description: "Suggest a new feature for JARVIS"
+title: "[FEATURE]: "
+labels: ["enhancement", "needs-discussion"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 🚀 JARVIS Feature Request
+        Remember: Every feature must follow our Golden Rules!
+  - type: dropdown
+    id: feature_area
+    attributes:
+      label: "🎯 Feature Area"
+      options:
+        - "AI Teacher"
+        - "Memory Lab"
+        - "Mission Control"
+        - "Battle Arena"
+        - "Hero Progression"
+        - "Focus Mode"
+        - "Life Support"
+        - "Privacy & Safety"
+        - "UI / Theme"
+        - "Performance"
+        - "Other"
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: "📅 Suggested Phase"
+      options:
+        - "Phase 1 — Foundation"
+        - "Phase 2 — Study System"
+        - "Phase 3 — Academic Intelligence"
+        - "Phase 4 — Game Universe"
+        - "Phase 5 — Advanced AI"
+        - "Phase 6 — Expanded Universe"
+        - "Later / Not Sure"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "❓ Problem Statement"
+      description: "What student problem does this solve?"
+      placeholder: "Students struggle with..."
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: "💡 Proposed Solution"
+      description: "How should JARVIS solve this?"
+      placeholder: "JARVIS should..."
+    validations:
+      required: true
+  - type: textarea
+    id: golden_rules
+    attributes:
+      label: "⚖️ Golden Rules Check"
+      description: "How does this feature comply with JARVIS Golden Rules?"
+      placeholder: |
+        1. No fake praise — ...
+        2. No shaming — ...
+        3. No free XP — ...
+        4. No addiction design — ...
+        5. Works offline — ...
+    validations:
+      required: true
+  - type: dropdown
+    id: student_impact
+    attributes:
+      label: "👨‍🎓 Which students benefit?"
+      multiple: true
+      options:
+        - "Class 6-8"
+        - "Class 9-10"
+        - "Class 11-12"
+        - "Weak students"
+        - "Average students"
+        - "Topper students"
+        - "All students"
+    validations:
+      required: true
+  - type: textarea
+    id: mockup
+    attributes:
+      label: "🎨 Mockup / Sketch"
+      description: "Any visual reference? (optional)"
+    validations:
+      required: false

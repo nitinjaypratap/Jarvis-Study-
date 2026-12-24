@@ -1,0 +1,104 @@
+---
+name: "🐛 Bug Report"
+description: "Report a bug in JARVIS app"
+title: "[BUG]: "
+labels: ["bug", "needs-triage"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 🐛 JARVIS Bug Report
+        Thank you for reporting a bug! Please fill in the details below.
+  - type: dropdown
+    id: screen
+    attributes:
+      label: "📱 Which Screen?"
+      description: "Where did the bug occur?"
+      options:
+        - Boot Sequence
+        - Welcome Screen
+        - Registration
+        - Dashboard (Command Center)
+        - Missions
+        - Universe
+        - JARVIS Chat
+        - Hero Profile
+        - Settings
+        - Privacy Center
+        - Navigation
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: "🔥 Severity"
+      description: "How critical is this bug?"
+      options:
+        - "🔴 Critical — App crashes / Data loss"
+        - "🟠 High — Feature completely broken"
+        - "🟡 Medium — Feature partially broken"
+        - "🟢 Low — Minor UI issue / cosmetic"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: "📱 Device Info"
+      description: "Device model and Android version"
+      placeholder: "e.g., Samsung Galaxy A52, Android 13"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: "📝 Bug Description"
+      description: "What happened?"
+      placeholder: "Describe the bug clearly..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "🔄 Steps to Reproduce"
+      description: "How can we reproduce this?"
+      placeholder: |
+        1. Open app
+        2. Go to Registration
+        3. Leave name empty
+        4. Click Create Profile
+        5. Bug occurs...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "✅ Expected Behavior"
+      description: "What should have happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "❌ Actual Behavior"
+      description: "What actually happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "📸 Screenshots"
+      description: "Add screenshots if possible"
+    validations:
+      required: false
+  - type: dropdown
+    id: guest_mode
+    attributes:
+      label: "👤 Does this happen in Guest Mode too?"
+      options:
+        - "Yes"
+        - "No"
+        - "Didn't test"
+    validations:
+      required: true

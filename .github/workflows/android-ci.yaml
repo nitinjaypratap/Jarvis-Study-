@@ -1,0 +1,281 @@
+---
+# ============================================
+# JARVIS: PROJECT TOPPER 2.0
+# Android CI/CD Pipeline
+# ============================================
+
+name: "🤖 JARVIS Android CI"
+
+on:
+  push:
+    branches: [main, develop, "feat/*", "fix/*"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  ANDROID_API_LEVEL: 34
+  ANDROID_BUILD_TOOLS: "34.0.0"
+
+jobs:
+  # ============================================
+  # JOB 1: BUILD CHECK
+  # ============================================
+  build:
+    name: "🔨 Build Check"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: "📥 Checkout Code"
+        uses: actions/checkout@v4
+
+      - name: "☕ Setup Java"
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: "temurin"
+
+      - name: "📦 Setup Gradle"
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: "🔧 Make Gradle Executable"
+        run: chmod +x ./gradlew
+
+      - name: "🔨 Build Debug APK"
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: "📤 Upload Debug APK"
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  # ============================================
+  # JOB 2: LINT & CODE QUALITY
+  # ============================================
+  lint:
+    name: "🔍 Lint & Code Quality"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: "📥 Checkout Code"
+        uses: actions/checkout@v4
+
+      - name: "☕ Setup Java"
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: "temurin"
+
+      - name: "📦 Setup Gradle"
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: "🔧 Make Gradle Executable"
+        run: chmod +x ./gradlew
+
+      - name: "🔍 Run Kotlin Lint (if configured)"
+        run: |
+          if ./gradlew --no-daemon tasks --all | grep -q 'ktlintCheck'; then
+            ./gradlew --no-daemon ktlintCheck
+          else
+            echo "ℹ️ ktlintCheck task is not configured in Gradle yet; skipping."
+          fi
+
+      - name: "🔍 Run Android Lint"
+        run: ./gradlew --no-daemon :app:lintDebug
+
+      - name: "📤 Upload Lint Report"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+          retention-days: 7
+          if-no-files-found: warn
+
+  # ============================================
+  # JOB 3: UNIT TESTS
+  # ============================================
+  test:
+    name: "🧪 Unit Tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: "📥 Checkout Code"
+        uses: actions/checkout@v4
+
+      - name: "☕ Setup Java"
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: "temurin"
+
+      - name: "📦 Setup Gradle"
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: "🔧 Make Gradle Executable"
+        run: chmod +x ./gradlew
+
+      - name: "🧪 Run Unit Tests"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: "📤 Upload Test Results"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+          retention-days: 7
+          if-no-files-found: warn
+
+  # ============================================
+  # JOB 4: PR STATUS CHECK
+  # ============================================
+  pr-check:
+    name: "✅ PR Quality Gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: "📥 Checkout Code"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "📋 Check PR Title Format"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "PR Title: $PR_TITLE"
+          if [[ ! "$PR_TITLE" =~ ^\[Phase-[0-9]+\]\ (feat|fix|style|refactor|docs|test|chore):.* ]]; then
+            echo "❌ PR title must follow format: [Phase-X] type: description"
+            echo "Example: [Phase-1] feat: add boot screen"
+            exit 1
+          fi
+          echo "✅ PR title format is correct"
+
+      - name: "📋 Check Branch Name"
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          echo "Branch: $BRANCH"
+          if [[ ! "$BRANCH" =~ ^(feat|fix|style|refactor|docs|test|chore)/.* ]]; then
+            echo "⚠️ Warning: Branch name should follow: type/description"
+          fi
+          echo "✅ Branch check complete"
+
+      - name: "📋 Check for Hardcoded Strings in Kotlin"
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          root = Path("app/src/main/java")
+          if not root.exists():
+              print("ℹ️ app/src/main/java not found.")
+              sys.exit(0)
+
+          violations = []
+          for path in sorted(root.rglob("*.kt")):
+              for line_no, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                  if 'Text("' not in line:
+                      continue
+                  if "@Preview" in line or "// no-i18n" in line or 'Text("")' in line or 'text = ""' in line:
+                      continue
+                  violations.append(f"{path}:{line_no}: {line.strip()}")
+
+          if violations:
+              print(f"⚠️ Warning: Found {len(violations)} potential hardcoded strings")
+              print("Consider using stringResource() instead:")
+              for item in violations[:20]:
+                  print("  " + item)
+          else:
+              print("✅ No hardcoded strings found")
+          PY
+
+  # ============================================
+  # JOB 5: GOLDEN RULES GUARDIAN
+  # ============================================
+  golden-rules-check:
+    name: "🛡️ Golden Rules Guardian"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: "📥 Checkout Code"
+        uses: actions/checkout@v4
+
+      - name: "🛡️ Check for Forbidden Patterns"
+        run: |
+          echo "🛡️ JARVIS Golden Rules Guardian"
+          echo "================================="
+          ERRORS=0
+
+          if [ -d "app/src/main/java" ]; then
+            echo "🔍 Rule 1: Checking for fake praise..."
+            if grep -rni "you're amazing\|you're the best\|you're perfect\|wow amazing" \
+              app/src/main/java/ --include="*.kt" --include="*.xml"; then
+              echo "❌ VIOLATION: Fake praise language found!"
+              ERRORS=$((ERRORS + 1))
+            else
+              echo "✅ Rule 1: No fake praise detected"
+            fi
+
+            echo "🔍 Rule 2: Checking for shaming language..."
+            if grep -rni "you're stupid\|you're dumb\|you failed badly\|shame on you\|you're weak\|loser" \
+              app/src/main/java/ --include="*.kt" --include="*.xml"; then
+              echo "❌ VIOLATION: Shaming language found!"
+              ERRORS=$((ERRORS + 1))
+            else
+              echo "✅ Rule 2: No shaming language detected"
+            fi
+
+            echo "🔍 Rule 4: Checking for addiction patterns..."
+            if grep -rni "don't lose your streak\|you'll lose everything\|punishment\|penalty" \
+              app/src/main/java/ --include="*.kt" --include="*.xml"; then
+              echo "❌ VIOLATION: Addiction/punishment language found!"
+              ERRORS=$((ERRORS + 1))
+            else
+              echo "✅ Rule 4: No addiction patterns detected"
+            fi
+          else
+            echo "ℹ️ app/src/main/java not found; skipping source language checks."
+          fi
+
+          echo "🔍 Ad Check: Checking for ad SDKs..."
+          if compgen -G "app/build.gradle*" > /dev/null; then
+            if grep -ri "admob\|facebook.ads\|unity.ads\|applovin\|ironsource" \
+              app/build.gradle*; then
+              echo "❌ VIOLATION: Ad SDK detected in dependencies!"
+              ERRORS=$((ERRORS + 1))
+            else
+              echo "✅ No ad SDKs found"
+            fi
+          else
+            echo "ℹ️ app/build.gradle* not found yet; skipping Gradle ad SDK check."
+          fi
+
+          echo "================================="
+          if [ "$ERRORS" -gt 0 ]; then
+            echo "❌ $ERRORS Golden Rule violations found!"
+            exit 1
+          else
+            echo "✅ All Golden Rules checks passed!"
+          fi

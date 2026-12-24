@@ -1,0 +1,11 @@
+---
+blank_issues_enabled: false
+contact_links:
+  - name: "🔒 Security Vulnerability"
+    # Replace with your real security contact email
+    url: "mailto:security@jarvis-app.dev"
+    about: "Report security vulnerabilities privately"
+  - name: "📖 JARVIS Documentation"
+    # Replace with your real GitHub repository URL
+    url: "https://github.com/your-username/jarvis-topper/wiki"
+    about: "Read project documentation and guides"

@@ -1,0 +1,84 @@
+---
+name: "🔧 Development Task"
+description: "Internal development task for JARVIS"
+title: "[TASK]: "
+labels: ["task"]
+assignees: []
+body:
+  - type: dropdown
+    id: task_type
+    attributes:
+      label: "🏗️ Task Type"
+      options:
+        - "New Screen"
+        - "New Component"
+        - "Database Change"
+        - "Navigation Change"
+        - "Theme Change"
+        - "ViewModel Logic"
+        - "Testing"
+        - "Refactoring"
+        - "Documentation"
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: "📅 Phase"
+      options:
+        - "Phase 1 — Foundation"
+        - "Phase 2 — Study System"
+        - "Phase 3 — Academic Intelligence"
+        - "Phase 4 — Game Universe"
+        - "Phase 5 — Advanced AI"
+        - "Phase 6 — Expanded Universe"
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "🔥 Priority"
+      options:
+        - "🔴 Critical"
+        - "🟠 High"
+        - "🟡 Medium"
+        - "🟢 Low"
+    validations:
+      required: true
+  - type: input
+    id: screen_number
+    attributes:
+      label: "📱 Screen Number (if applicable)"
+      placeholder: "e.g., Screen 06: Dashboard"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: "📝 Task Description"
+      description: "What needs to be done?"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "✅ Acceptance Criteria"
+      description: "When is this task done?"
+      placeholder: |
+        - [ ] Screen renders correctly
+        - [ ] Dark theme applied
+        - [ ] @Preview works
+        - [ ] Navigation works
+        - [ ] No crashes
+    validations:
+      required: true
+  - type: textarea
+    id: files_to_create
+    attributes:
+      label: "📁 Files to Create/Modify"
+      placeholder: |
+        - ui/screens/dashboard/DashboardScreen.kt (NEW)
+        - ui/screens/dashboard/DashboardViewModel.kt (NEW)
+        - ui/navigation/Screen.kt (MODIFY)
+    validations:
+      required: false

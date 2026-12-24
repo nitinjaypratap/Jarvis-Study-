@@ -1,0 +1,35 @@
+---
+# ============================================
+# JARVIS: PROJECT TOPPER 2.0
+# Dependabot Configuration
+# ============================================
+
+version: 2
+updates:
+  # Gradle dependencies
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "automated"
+    commit-message:
+      prefix: "chore(deps)"
+    # Uncomment and replace with your GitHub username:
+    # reviewers:
+    #   - "your-github-username"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "ci/cd"
+      - "automated"
+    commit-message:
+      prefix: "chore(ci)"
