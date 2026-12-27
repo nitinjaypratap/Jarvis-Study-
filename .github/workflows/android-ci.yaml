@@ -22,8 +22,9 @@ concurrency:
 
 env:
   JAVA_VERSION: "17"
-  ANDROID_API_LEVEL: 34
-  ANDROID_BUILD_TOOLS: "34.0.0"
+  GRADLE_VERSION: "8.11.1"
+  ANDROID_API_LEVEL: 35
+  ANDROID_BUILD_TOOLS: "35.0.0"
 
 jobs:
   # ============================================
@@ -46,20 +47,21 @@ jobs:
 
       - name: "📦 Setup Gradle"
         uses: gradle/actions/setup-gradle@v6
-
-      - name: "🔧 Verify & Make Gradle Executable"
-        run: |
-          if [ ! -f "./gradlew" ]; then
-            echo "::error::Missing ./gradlew and Android Gradle project files (settings.gradle.kts, build.gradle.kts, app/build.gradle.kts). Generate them in Android Studio or with 'gradle wrapper' and commit them to this repo."
-            exit 1
-          fi
-          chmod +x ./gradlew
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
 
       - name: "🔨 Build Debug APK"
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon :app:assembleDebug
+          else
+            echo "ℹ️ ./gradlew not found; using Gradle ${GRADLE_VERSION} from setup-gradle."
+            gradle --no-daemon :app:assembleDebug
+          fi
 
       - name: "📤 Upload Debug APK"
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: jarvis-debug-apk
           path: app/build/outputs/apk/debug/*.apk
@@ -86,28 +88,33 @@ jobs:
 
       - name: "📦 Setup Gradle"
         uses: gradle/actions/setup-gradle@v6
-
-      - name: "🔧 Verify & Make Gradle Executable"
-        run: |
-          if [ ! -f "./gradlew" ]; then
-            echo "::error::Missing ./gradlew and Android Gradle project files. Commit Gradle config and wrapper before running Lint."
-            exit 1
-          fi
-          chmod +x ./gradlew
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
 
       - name: "🔍 Run Kotlin Lint (if configured)"
         run: |
-          if ./gradlew --no-daemon tasks --all | grep -q 'ktlintCheck'; then
-            ./gradlew --no-daemon ktlintCheck
+          GRADLE_CMD="gradle"
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            GRADLE_CMD="./gradlew"
+          fi
+          if $GRADLE_CMD --no-daemon tasks --all | grep -q 'ktlintCheck'; then
+            $GRADLE_CMD --no-daemon ktlintCheck
           else
             echo "ℹ️ ktlintCheck task is not configured in Gradle yet; skipping."
           fi
 
       - name: "🔍 Run Android Lint"
-        run: ./gradlew --no-daemon :app:lintDebug
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon :app:lintDebug
+          else
+            gradle --no-daemon :app:lintDebug
+          fi
 
       - name: "📤 Upload Lint Report"
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         if: always() && hashFiles('app/build/reports/lint-results-debug.*') != ''
         with:
           name: lint-report
@@ -135,20 +142,20 @@ jobs:
 
       - name: "📦 Setup Gradle"
         uses: gradle/actions/setup-gradle@v6
-
-      - name: "🔧 Verify & Make Gradle Executable"
-        run: |
-          if [ ! -f "./gradlew" ]; then
-            echo "::error::Missing ./gradlew and Android Gradle project files. Commit Gradle config and wrapper before running Unit Tests."
-            exit 1
-          fi
-          chmod +x ./gradlew
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
 
       - name: "🧪 Run Unit Tests"
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon :app:testDebugUnitTest
+          else
+            gradle --no-daemon :app:testDebugUnitTest
+          fi
 
       - name: "📤 Upload Test Results"
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         if: always() && (hashFiles('app/build/reports/tests/testDebugUnitTest/**') != '' || hashFiles('app/build/test-results/testDebugUnitTest/**') != '')
         with:
           name: test-results
@@ -176,8 +183,14 @@ jobs:
       - name: "📋 Check PR Title Format"
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_ACTOR: ${{ github.actor }}
         run: |
           echo "PR Title: $PR_TITLE"
+          echo "PR Actor: $PR_ACTOR"
+          if [ "$PR_ACTOR" = "dependabot[bot]" ]; then
+            echo "✅ Dependabot PR detected; skipping [Phase-X] title prefix check."
+            exit 0
+          fi
           if [[ ! "$PR_TITLE" =~ ^\[Phase-[0-9]+\]\ (feat|fix|style|refactor|docs|test|chore):.* ]]; then
             echo "::error::PR title '$PR_TITLE' must follow format: [Phase-X] type: description (e.g., [Phase-1] chore: add Android CI workflow)"
             exit 1
@@ -187,8 +200,13 @@ jobs:
       - name: "📋 Check Branch Name"
         env:
           BRANCH: ${{ github.head_ref }}
+          PR_ACTOR: ${{ github.actor }}
         run: |
           echo "Branch: $BRANCH"
+          if [ "$PR_ACTOR" = "dependabot[bot]" ]; then
+            echo "✅ Dependabot branch detected; skipping branch naming check."
+            exit 0
+          fi
           if [[ ! "$BRANCH" =~ ^(feat|fix|style|refactor|docs|test|chore)/.* ]]; then
             echo "⚠️ Warning: Branch name should follow: type/description"
           fi
